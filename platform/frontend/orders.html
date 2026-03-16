@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Orders — StyleHub</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/index.html" class="navbar-brand"><span>🛍️</span> StyleHub</a>
+    <div class="navbar-nav">
+      <a href="/index.html">Home</a><a href="/products.html">Products</a><a href="/orders.html" class="active">My Orders</a>
+    </div>
+    <div class="navbar-actions">
+      <a href="/cart.html"><button class="btn-icon">🛒<span class="badge" id="cart-badge" style="display:none">0</span></button></a>
+    </div>
+  </div>
+</nav>
+
+<div class="container page-content">
+  <div class="section-header">
+    <h2 class="section-title">My <span>Orders</span></h2>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <input type="text" id="order-search" placeholder="Search by Order ID..." style="padding:8px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;outline:none;width:220px;" />
+      <button class="btn btn-primary btn-sm" onclick="searchOrder()">Track</button>
+    </div>
+  </div>
+
+  <div id="orders-list"></div>
+</div>
+
+<footer style="background:linear-gradient(135deg,#1a1a2e,#16213e);color:rgba(255,255,255,.7);padding:32px 20px;margin-top:40px;text-align:center;">
+  <div style="font-size:18px;font-weight:800;color:white;margin-bottom:8px;">🛍️ StyleHub</div>
+  <p style="font-size:12px;">AI-Powered Chatbot For E-commerce Support · FastAPI · FAISS · Ollama · Sentence Transformers</p>
+  <div style="margin-top:12px;display:flex;gap:16px;justify-content:center;font-size:13px;">
+    <a href="/index.html" style="color:rgba(255,255,255,.7);">Home</a>
+    <a href="/products.html" style="color:rgba(255,255,255,.7);">Products</a>
+    <a href="/orders.html" style="color:rgba(255,255,255,.7);">Orders</a>
+    <a href="/cart.html" style="color:rgba(255,255,255,.7);">Cart</a>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+<script>
+const TRACK_STEPS = ["Processing","Confirmed","Shipped","Out for Delivery","Delivered"];
+
+function statusIndex(status) {
+  const idx = TRACK_STEPS.findIndex(s => status && status.toLowerCase().includes(s.toLowerCase().split(" ")[0]));
+  return idx >= 0 ? idx : 0;
+}
+
+function renderTracker(status) {
+  const active = statusIndex(status);
+  return `<div class="order-track">
+    ${TRACK_STEPS.map((s,i) => `
+      <div class="track-step ${i<active?"done":i===active?"active":""}">
+        <div class="track-dot">${i<active?"✓":i===active?"●":""}</div>
+        <div class="track-label">${s}</div>
+      </div>`).join("")}
+  </div>`;
+}
+
+function renderOrders(orders) {
+  const el = document.getElementById("orders-list");
+  if (!orders.length) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">📦</div><h3>No orders yet</h3><p>Your orders will appear here after checkout.</p><br><a href="/products.html" class="btn btn-primary">Start Shopping</a></div>`;
+    return;
+  }
+  el.innerHTML = orders.map(o => {
+    const statusClass = (o.status||"Processing").replace(/\s+/g,"-");
+    const items = o.items ? o.items.map(i=>`${i.name} ×${i.qty}`).join(", ") : (o.product||"");
+    return `
+      <div class="order-card">
+        <div class="order-header">
+          <div>
+            <div class="order-id">${o.order_id}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:3px;">
+              ${o.date||o.order_date||""} · ${o.payment||o.payment_method||""}
+            </div>
+          </div>
+          <span class="status-badge status-${statusClass}">${o.status||"Processing"}</span>
+        </div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px;">${items}</div>
+        ${renderTracker(o.status)}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap;gap:8px;">
+          <span style="font-weight:700;font-size:15px;">₹${(o.total||o.sales||0).toLocaleString()}</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="askBot('${o.order_id}')">💬 Ask ShopBot</button>
+            ${(o.status||"") === "Delivered" ? `<button class="btn btn-sm" style="background:#fef3c7;color:#d97706;border:none;" onclick="returnOrder('${o.order_id}')">🔄 Return</button>` : ""}
+          </div>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function searchOrder() {
+  const q = document.getElementById("order-search").value.trim();
+  if (!q) { loadOrders(); return; }
+
+  // Check local orders first
+  const local = JSON.parse(localStorage.getItem("my_orders")||"[]");
+  const found = local.filter(o => o.order_id.toLowerCase().includes(q.toLowerCase()));
+  if (found.length) { renderOrders(found); return; }
+
+  // Try backend
+  try {
+    const res = await fetch(`http://localhost:8000/orders/${q.toUpperCase()}`);
+    if (res.ok) { const o = await res.json(); renderOrders([o]); }
+    else renderOrders([]);
+  } catch { renderOrders([]); }
+}
+
+function askBot(orderId) {
+  document.querySelector(".chat-fab").click();
+  setTimeout(() => {
+    const input = document.querySelector("#chat-input");
+    if (input) { input.value = `Track my order ${orderId}`; input.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})); }
+  }, 400);
+}
+
+function returnOrder(orderId) {
+  document.querySelector(".chat-fab").click();
+  setTimeout(() => {
+    const input = document.querySelector("#chat-input");
+    if (input) { input.value = `I want to return order ${orderId}`; input.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})); }
+  }, 400);
+}
+
+async function loadOrders() {
+  // Local orders (from cart checkout)
+  const local = JSON.parse(localStorage.getItem("my_orders")||"[]");
+
+  // Sample orders from backend
+  let backend = [];
+  try {
+    const res = await fetch("/orders/sample?limit=5");
+    if (res.ok) backend = await res.json();
+  } catch {}
+
+  renderOrders([...local, ...backend]);
+}
+
+document.getElementById("order-search").addEventListener("keydown", e => { if(e.key==="Enter") searchOrder(); });
+loadOrders();
+</script>
+</body>
+</html>

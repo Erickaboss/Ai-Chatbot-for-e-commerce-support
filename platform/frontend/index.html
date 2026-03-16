@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StyleHub — AI-Powered Fashion Store</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/index.html" class="navbar-brand"><span>🛍️</span> StyleHub</a>
+    <div class="navbar-nav">
+      <a href="/index.html" class="active">Home</a>
+      <a href="/products.html">Products</a>
+      <a href="/orders.html">My Orders</a>
+    </div>
+    <div class="navbar-actions">
+      <a href="/cart.html"><button class="btn-icon" title="Cart">🛒<span class="badge" id="cart-badge" style="display:none">0</span></button></a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="container">
+    <h1>Fashion Meets<br>Artificial Intelligence</h1>
+    <p>Discover 30,000+ products with our AI-powered shopping assistant. Get instant recommendations, track orders, and more.</p>
+    <div class="hero-actions">
+      <a href="/products.html" class="btn btn-white">Shop Now →</a>
+      <button class="btn btn-outline" style="border-color:rgba(255,255,255,.5);color:white;" onclick="document.querySelector('.chat-fab').click()">💬 Ask ShopBot</button>
+    </div>
+  </div>
+</section>
+
+<div class="container page-content">
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-item"><div class="stat-value" id="stat-products">31,178</div><div class="stat-label">Products</div></div>
+    <div class="stat-item"><div class="stat-value" id="stat-brands">500+</div><div class="stat-label">Brands</div></div>
+    <div class="stat-item"><div class="stat-value">51K+</div><div class="stat-label">Orders Fulfilled</div></div>
+    <div class="stat-item"><div class="stat-value">AI</div><div class="stat-label">Powered Assistant</div></div>
+  </div>
+
+  <!-- Categories -->
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title">Shop by <span>Category</span></h2>
+      <a href="/products.html" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <div class="category-grid" id="category-grid"></div>
+  </section>
+
+  <!-- Featured Products -->
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title">🔥 <span>Trending</span> Now</h2>
+      <a href="/products.html" class="btn btn-outline btn-sm">See All</a>
+    </div>
+    <div class="product-grid" id="featured-grid"></div>
+  </section>
+
+  <!-- Best Discounts -->
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title">🏷️ Best <span>Deals</span></h2>
+      <a href="products.html?sort=discount" class="btn btn-outline btn-sm">More Deals</a>
+    </div>
+    <div class="product-grid" id="deals-grid"></div>
+  </section>
+
+</div>
+
+<footer style="background:linear-gradient(135deg,#1a1a2e,#16213e);color:rgba(255,255,255,.7);padding:40px 20px;margin-top:40px;">
+  <div class="container" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:32px;">
+    <div>
+      <div style="font-size:20px;font-weight:800;color:white;margin-bottom:12px;">🛍️ StyleHub</div>
+      <p style="font-size:13px;line-height:1.7;">AI-Powered E-commerce platform with intelligent shopping assistant. Powered by local AI — no data leaves your device.</p>
+    </div>
+    <div>
+      <div style="font-weight:700;color:white;margin-bottom:12px;">Quick Links</div>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+        <a href="/products.html" style="color:rgba(255,255,255,.7);">All Products</a>
+        <a href="/orders.html" style="color:rgba(255,255,255,.7);">My Orders</a>
+        <a href="/cart.html" style="color:rgba(255,255,255,.7);">Cart</a>
+      </div>
+    </div>
+    <div>
+      <div style="font-weight:700;color:white;margin-bottom:12px;">ShopBot AI</div>
+      <p style="font-size:13px;line-height:1.7;">Ask ShopBot to find products, track orders, get size advice, or learn about our return policy — all in real time.</p>
+      <button onclick="document.querySelector('.chat-fab').click()" style="margin-top:12px;padding:8px 16px;background:linear-gradient(135deg,#667eea,#764ba2);border:none;color:white;border-radius:8px;font-size:13px;cursor:pointer;">💬 Open ShopBot</button>
+    </div>
+    <div>
+      <div style="font-weight:700;color:white;margin-bottom:12px;">Project Info</div>
+      <p style="font-size:13px;line-height:1.7;">AI-Powered Chatbot For E-commerce Support<br>Built with FastAPI · FAISS · Ollama (llama3.2) · Sentence Transformers</p>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:32px;padding-top:20px;border-top:1px solid rgba(255,255,255,.1);font-size:12px;">© 2025 StyleHub · AI-Powered Chatbot For E-commerce Support</div>
+</footer>
+
+<script src="assets/app.js"></script>
+<script>
+const CATEGORIES = [
+  { name:"Westernwear", icon:"👗", filter:"Westernwear" },
+  { name:"Indianwear",  icon:"🥻", filter:"Indianwear"  },
+  { name:"Footwear",    icon:"👠", filter:"Footwear"    },
+  { name:"Watches",     icon:"⌚", filter:"Watches"     },
+  { name:"Jewellery",   icon:"💍", filter:"Jewellery"   },
+  { name:"Fragrance",   icon:"🌸", filter:"Fragrance"   },
+  { name:"Lingerie",    icon:"🩱", filter:"Lingerie"    },
+  { name:"All Fashion", icon:"🛍️", filter:""            },
+];
+
+async function loadProducts() {
+  try {
+    const res = await fetch("/products?limit=200");
+    const data = await res.json();
+    return data.products || [];
+  } catch { return []; }
+}
+
+function productCard(p) {
+  const emoji = categoryEmoji(p.category_type || p.category);
+  return `
+    <div class="product-card" onclick="location.href='/product.html?id=${p.id}'">
+      <div class="product-img">${emoji}</div>
+      <div class="product-body">
+        <div class="product-brand">${p.brand || "StyleHub"}</div>
+        <div class="product-name">${p.name}</div>
+        <div class="product-price">
+          <span class="price-current">₹${p.price.toLocaleString()}</span>
+          ${p.mrp && p.mrp > p.price ? `<span class="price-original">₹${p.mrp.toLocaleString()}</span>` : ""}
+          ${p.discount_pct > 0 ? `<span class="discount-badge">${p.discount_pct}% off</span>` : ""}
+        </div>
+      </div>
+      <div class="product-footer">
+        <button class="btn-cart" onclick="event.stopPropagation();Cart.add({id:'${p.id}',name:'${p.name.replace(/'/g,"\\'")}',price:${p.price},emoji:'${emoji}'})">Add to Cart</button>
+        <button class="btn-wish ${Wishlist.has(p.id)?'active':''}" onclick="event.stopPropagation();this.classList.toggle('active');Wishlist.toggle('${p.id}')">♡</button>
+      </div>
+    </div>`;
+}
+
+async function init() {
+  // Render categories
+  const catGrid = document.getElementById("category-grid");
+  CATEGORIES.forEach(c => {
+    catGrid.innerHTML += `
+      <div class="category-card" onclick="location.href='products.html?cat=${encodeURIComponent(c.filter)}'">
+        <div class="cat-icon">${c.icon}</div>
+        <div class="cat-name">${c.name}</div>
+      </div>`;
+  });
+
+  const products = await loadProducts();
+  if (!products.length) return;
+
+  // Featured — random 8
+  const shuffled = [...products].sort(() => Math.random() - 0.5);
+  document.getElementById("featured-grid").innerHTML = shuffled.slice(0, 8).map(productCard).join("");
+
+  // Deals — top discount
+  const deals = [...products].sort((a,b) => b.discount_pct - a.discount_pct);
+  document.getElementById("deals-grid").innerHTML = deals.slice(0, 8).map(productCard).join("");
+}
+
+init();
+</script>
+</body>
+</html>

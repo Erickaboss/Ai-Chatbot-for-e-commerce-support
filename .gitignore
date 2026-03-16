@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Data files (too large for GitHub)
+amz_ca_preprocessed.csv
+amz_ca_total_products_data_processed.csv
+ecommerce_preprocessed.csv
+fashion_preprocessed.csv
+E-commerce Dataset.csv
+FashionDataset.csv
+
+# FAISS index (rebuilt on startup)
+chatbot/data/faiss_index/products.index
+
+# SQLite DB
+chatbot/data/chatbot.db
+
+# Env
+.env
+*.env
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
